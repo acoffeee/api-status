@@ -1,9 +1,9 @@
 use crate::Events::EventRunner::run_events;
+use crate::types::AppState;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
 use tokio::time::{Instant, MissedTickBehavior, interval_at};
-use crate::types::AppState;
 /// Snapshot of one tick of the loop.
 #[derive(Clone, Copy, Debug)]
 pub struct TickInfo {

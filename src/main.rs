@@ -3,24 +3,24 @@ use axum::{
     routing::{get, post},
 };
 
+mod Events;
 mod api;
 mod database;
 mod types;
-mod Events;
 use crate::api::routes::{
     private::insert_ping::insert_ping,
     public::{pings_latest::pings_latest, pings_with_limit::pings_with_limit, root::root},
 };
+use Events::scheduluer::spawn_loop;
 use database::start_db;
 use dotenv::dotenv;
 use serde::Deserialize;
 use std::fmt::Display;
 use std::str::FromStr;
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
 use types::{AppState, Probers};
-use std::sync::Arc;
-use Events::scheduluer::spawn_loop;
 #[tokio::main]
 async fn main() {
     // Every environment variable the server reads lives here.
@@ -64,9 +64,7 @@ async fn main() {
         .nest("/public", public_endpoints)
         .nest("/private/api", private_apis)
         .with_state(state);
-    let listener = TcpListener::bind(("0.0.0.0", port))
-        .await
-        .unwrap();
+    let listener = TcpListener::bind(("0.0.0.0", port)).await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
 
@@ -126,8 +124,7 @@ impl Default for ProbersConfig {
 /// Panics if the file exists but isn't valid, so mistakes fail at startup.
 fn load_config(path: &str) -> Config {
     match std::fs::read_to_string(path) {
-        Ok(text) => toml::from_str(&text)
-            .unwrap_or_else(|e| panic!("{path} is invalid: {e}")),
+        Ok(text) => toml::from_str(&text).unwrap_or_else(|e| panic!("{path} is invalid: {e}")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             eprintln!("{path} not found, using default settings");
             Config::default()
