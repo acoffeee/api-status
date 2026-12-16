@@ -1,0 +1,14 @@
+[server]
+port = 3000
+
+[api]
+url = ""
+method = "GET" # "GET" or "POST"
+payload = ""
+headers = { "Content-Type" = "application/json" } # example
+variables = {}
+ratelimit_minute = 30
+
+[probers]
+delay = 0     # how long to stagger pings per service, in ms
+interval = 1 # how far apart probes are, in seconds

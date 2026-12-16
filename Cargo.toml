@@ -16,6 +16,7 @@ aws-config = "1.12.0"
 aws-sdk-lambda = "1.149.0"
 jiff = "0.2.38"
 sha256 = "1.6.0"
+toml = "1.2.3"
 [[bin]]
 name = "server"
 path = "src/main.rs"

@@ -1,3 +1,12 @@
-PORT = "3000"
-AWS_ACCESS_KEY = "Secret"
-AWS_SECRET_KEY = "key"
+# Copy this file to .env and fill it in. Every variable is optional.
+# Port and ping interval live in config.toml.
+
+# Where the SQLite database is stored
+DATABASE_PATH=pings.db
+# Where the config file is read from
+CONFIG_PATH=config.toml
+
+# AWS credentials, read directly by the AWS SDK. Only needed for Lambda probers.
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_REGION=us-east-1

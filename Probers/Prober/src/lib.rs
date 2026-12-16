@@ -1,7 +1,6 @@
 use reqwest;
-use std::time::Instant;
 use serde::{Deserialize, Serialize};
-use std::time::Duration;
+use std::time::{Instant, Duration, SystemTime, UNIX_EPOCH};
 use serde_json::json;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::Url;
@@ -66,13 +65,17 @@ F: Future<Output = Result<reqwest::Response, reqwest::Error>>,
     match query.await {
         Ok(r) => {
             let end = Instant::now();
-            let time = end.duration_since(start).as_secs();
+            let now = SystemTime::now();
+            let timestamp = now
+                .duration_since(UNIX_EPOCH)
+                .expect("Time went backwards")
+                .as_secs();
             let status = r.status();
             let text = r.text().await.unwrap_or_default();
             let latency_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
             let ok = status.is_success() && !text.contains("\"errors\"");
             response_builder (
-                time,
+                timestamp,
                 ok,
                 status.as_u16(),
                 latency_ms
@@ -80,9 +83,13 @@ F: Future<Output = Result<reqwest::Response, reqwest::Error>>,
         }
         Err(f) =>  {
             let end = Instant::now();
-            let time = end.duration_since(start).as_secs();
+            let now = SystemTime::now();
+            let timestamp = now
+                .duration_since(UNIX_EPOCH)
+                .expect("Time went backwards")
+                .as_secs();
             response_builder (
-                time,
+                timestamp,
                 false,
                 f.status().map_or(0, |s| s.as_u16()),
                 u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
