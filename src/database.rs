@@ -2,9 +2,7 @@ use crate::types::*;
 use tokio_rusqlite::rusqlite;
 // ---------- public API ----------
 
-pub async fn start_db() -> Db {
-    let path = std::env::var("DATABASE_PATH").unwrap_or_else(|_| "pings.db".into());
-
+pub async fn start_db(path: &str) -> Db {
     let db = Db::open(path).await.expect("failed to open database");
 
     init_schema(&db).await;
