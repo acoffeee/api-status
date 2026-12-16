@@ -39,8 +39,8 @@ async fn init_schema(db: &Db) {
 
         conn.execute(
             "CREATE TABLE IF NOT EXISTS faas_config (
-                provider TEXT PRIMARY KEY,
-                arn TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                arn TEXT primary key,
                 region TEXT REFERENCES region(region)
             )",
             [],
@@ -126,8 +126,7 @@ mod sql {
                 ok,
                 status,
                 latency_ms,
-                region,
-                region_id
+                region
              FROM pings
              ORDER BY time DESC
              LIMIT ?1",
@@ -147,8 +146,7 @@ mod sql {
                 ok,
                 status,
                 latency_ms,
-                region,
-                region_id
+                region
              FROM pings
              ORDER BY time DESC
              LIMIT 1",
@@ -186,7 +184,7 @@ mod sql {
         provider: &str,
     ) -> rusqlite::Result<Vec<FaasConfig>> {
         let mut stmt = conn.prepare(
-            "SELECT provider, arn, region_id
+            "SELECT provider, arn, region
              FROM faas_config
              WHERE provider = ?1",
         );
