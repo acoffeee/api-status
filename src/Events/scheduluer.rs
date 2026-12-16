@@ -3,7 +3,6 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
 use tokio::time::{Instant, MissedTickBehavior, interval_at};
-const PERIOD: Duration = Duration::from_secs(60);
 use crate::types::AppState;
 /// Snapshot of one tick of the loop.
 #[derive(Clone, Copy, Debug)]
@@ -53,20 +52,14 @@ fn unix_minute_now() -> i64 {
     secs - secs % 60
 }
 
-/// Starts a loop that fires on every whole minute and calls `on_tick` each time.
-///
-/// `on_tick` runs inside the loop task, so keep it quick: spawn the real work
-/// (the Lambda invokes) with `tokio::spawn` so a slow region can't delay the
-/// next tick.
-pub fn spawn_loop<F>(mut on_tick: F, state: &Arc<AppState>) -> LoopHandle
-where
-    F: FnMut(TickInfo) + Send + 'static,
-{
+/// Starts a loop that first fires on the next whole minute, then every
+/// `period` after that, running the probe events on each tick.
+pub fn spawn_loop(period: Duration, state: &Arc<AppState>) -> LoopHandle {
     let (tx, rx) = watch::channel(None);
     let state_clone = state.clone();
     tokio::spawn(async move {
         let start = Instant::now() + until_next_minute();
-        let mut ticker = interval_at(start, PERIOD);
+        let mut ticker = interval_at(start, period);
         ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
 
         let mut round = 0u64;
@@ -76,7 +69,7 @@ where
             let info = TickInfo {
                 round,
                 at,
-                next_at: at + PERIOD,
+                next_at: at + period,
                 unix_secs: unix_minute_now(),
             };
             let _ = tx.send(Some(info)); // publish state for anyone asking
