@@ -168,7 +168,7 @@ mod sql {
                 ok,
                 status,
                 latency_ms,
-                region,
+                region
             )
             VALUES (?1, ?2, ?3, ?4, ?5)",
             params![time, ok as i64, status, latency_ms, region],
