@@ -1,24 +1,22 @@
-use crate::database::{fetch_faas_provider_configs, insert_ping};
-use crate::types::{Db, DbResult, Ping, Probers};
+use crate::database::insert_ping;
+use crate::types::{AppState, Ping};
 use aws_config::Region;
 use aws_sdk_lambda::Client;
-use serde_json::Value;
 use std::sync::Arc;
-pub async fn run_job(db: Db) {
-    let config = aws_config::load_from_env().await;
+/// Invokes every Lambda listed under `[[providers.aws]]` in config.toml.
+pub async fn run_job(state: Arc<AppState>) {
+    // Credentials come from the env (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY).
+    let shared = aws_config::load_from_env().await;
 
-    let client = Client::new(&config);
-    let aws_configs = match fetch_faas_provider_configs(&db, String::from("aws")).await {
-        Ok(config) => config,
-        Err(e) => {
-            eprintln!("{:?}", e);
-            return;
-        }
-    };
-    for config in aws_configs {
-        let db = db.clone();
-        //ngl we kinda hoping its cheap to clone
-        let client = client.clone();
+    for config in state.Probers.aws.clone() {
+        let db = state.db.clone();
+        // Each Lambda gets a client for its own region, since a client
+        // can only invoke functions in the region it was built for.
+        let client = Client::from_conf(
+            aws_sdk_lambda::config::Builder::from(&shared)
+                .region(Region::new(config.region.clone()))
+                .build(),
+        );
         tokio::spawn(async move {
             let result = client.invoke().function_name(&config.arn).send().await;
 
@@ -42,7 +40,7 @@ pub async fn run_job(db: Db) {
                 time: response["time"].as_i64().unwrap(),
                 ok: response["ok"].as_bool().unwrap(),
                 status: response["status"].as_i64().unwrap(),
-                latency: response["latency"].as_i64().unwrap(),
+                latency_ms: response["latency"].as_i64().unwrap(),
                 region: config.region,
             };
 
