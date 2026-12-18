@@ -58,9 +58,7 @@ pub struct AppState {
 pub type Db = tokio_rusqlite::Connection;
 
 pub type DbResult<T> = Result<T, tokio_rusqlite::Error<rusqlite::Error>>;
-/// The `[providers]` section of config.toml: every prober the server triggers.
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
+/// Every prober the server triggers, from the `[providers]` section of config.toml.
 pub struct Probers {
     /// One entry per `[[providers.aws]]` block.
     pub aws: Vec<AwsLambda>,
