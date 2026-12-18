@@ -1,5 +1,5 @@
 [package]
-name = "Poker"
+name = "prober"
 version = "0.1.0"
 edition = "2024"
 

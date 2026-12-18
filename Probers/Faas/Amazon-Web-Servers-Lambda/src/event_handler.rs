@@ -1,6 +1,6 @@
 use lambda_runtime::{Error, LambdaEvent};
 use serde_json::Value;
-use Prober::{PingResult, Prober};
+use prober::{PingResult, Prober};
 use reqwest::Client;
 /// This is the main body for the function.
 /// Write your code inside it.
