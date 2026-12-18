@@ -20,33 +20,41 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
+use toml::Table;
 use types::{AppState, Probers};
 #[tokio::main]
 async fn main() {
     // Every environment variable the server reads lives here.
     // The AWS SDK reads its own (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
     // AWS_REGION), so dotenv() has to run before anything else.
+    
+    //load da env
     dotenv().ok();
     let database_path: String = env_or("DATABASE_PATH", "pings.db".to_string());
-
     let config_path: String = env_or("CONFIG_PATH", "config.toml".to_string());
-
+    
+    // Everything else comes from config.toml, read once here.
     let config = load_config(&config_path);
-    let port = config.server.port;
-    let ping_interval = config.probers.interval;
+    let port: u16 = config_or(&config, "server.port", 3000);
+    let ping_interval: u64 = config_or(&config, "probers.interval", 60);
     if ping_interval == 0 {
         panic!("probers.interval in {config_path} must be at least 1 second");
     }
+    let probers = Probers {
+        aws: config_or(&config, "providers.aws", Vec::new()),
+    };
 
+    //do da innit stuff
     let db = start_db(&database_path).await;
-    let event_list = Probers { aws_lambda: false };
     let api_keys: Vec<String> = Vec::new();
     let state = AppState {
         api_keys: Arc::new(api_keys),
         db,
-        Probers: Arc::new(event_list),
+        Probers: Arc::new(probers),
     };
+    //beeg
     let beegEventLoop = spawn_loop(Duration::from_secs(ping_interval), &Arc::new(state.clone()));
+
 
     let public_endpoints = Router::new()
         .route("/pings", get(pings_with_limit))
@@ -59,11 +67,13 @@ async fn main() {
             api::middleware::require_api_key,
         ));
 
+
     let app = Router::new()
         .route("/", get(root))
         .nest("/public", public_endpoints)
         .nest("/private/api", private_apis)
         .with_state(state);
+    
     let listener = TcpListener::bind(("0.0.0.0", port)).await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
@@ -85,50 +95,37 @@ where
     }
 }
 
-/// The parts of config.toml the server uses so far. Sections and keys not
-/// listed here are ignored, and any key left out of the file uses its default.
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct Config {
-    server: ServerConfig,
-    probers: ProbersConfig,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(default)]
-struct ServerConfig {
-    /// Port the web server listens on.
-    port: u16,
-}
-
-impl Default for ServerConfig {
-    fn default() -> Self {
-        Self { port: 3000 }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(default)]
-struct ProbersConfig {
-    /// Seconds between probe rounds.
-    interval: u64,
-}
-
-impl Default for ProbersConfig {
-    fn default() -> Self {
-        Self { interval: 60 }
-    }
-}
-
-/// Reads config.toml, using the defaults if the file doesn't exist.
-/// Panics if the file exists but isn't valid, so mistakes fail at startup.
-fn load_config(path: &str) -> Config {
+/// Reads config.toml as a plain table. A missing file is treated as empty,
+/// so every setting falls back to its default.
+fn load_config(path: &str) -> Table {
     match std::fs::read_to_string(path) {
-        Ok(text) => toml::from_str(&text).unwrap_or_else(|e| panic!("{path} is invalid: {e}")),
+        Ok(text) => text
+            .parse()
+            .unwrap_or_else(|e| panic!("{path} is invalid: {e}")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             eprintln!("{path} not found, using default settings");
-            Config::default()
+            Table::new()
         }
         Err(e) => panic!("could not read {path}: {e}"),
+    }
+}
+
+/// Looks up a dotted key like "server.port" in the config, or returns
+/// `default` when it isn't there. Panics if the value has the wrong type.
+fn config_or<T>(config: &Table, key: &str, default: T) -> T
+where
+    T: for<'de> Deserialize<'de>,
+{
+    let mut parts = key.split('.');
+    let mut value = parts.next().and_then(|first| config.get(first));
+    for part in parts {
+        value = value.and_then(|v| v.get(part));
+    }
+    match value {
+        Some(v) => v
+            .clone()
+            .try_into()
+            .unwrap_or_else(|e| panic!("{key} in config is invalid: {e}")),
+        None => default,
     }
 }
