@@ -12,3 +12,12 @@ ratelimit_minute = 30
 [probers]
 delay = 0     # how long to stagger pings per service, in ms
 interval = 1 # how far apart probes are, in seconds
+
+# Lambdas to invoke each round. Add one [[providers.aws]] block per function.
+# [[providers.aws]]
+# region = "us-east-1"
+# arn = "arn:aws:lambda:us-east-1:123456789012:function:prober"
+#
+# [[providers.aws]]
+# region = "eu-west-1"
+# arn = "arn:aws:lambda:eu-west-1:123456789012:function:prober"
