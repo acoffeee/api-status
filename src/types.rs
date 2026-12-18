@@ -58,11 +58,21 @@ pub struct AppState {
 pub type Db = tokio_rusqlite::Connection;
 
 pub type DbResult<T> = Result<T, tokio_rusqlite::Error<rusqlite::Error>>;
+/// The `[providers]` section of config.toml: every prober the server triggers.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub struct Probers {
-    pub aws_lambda: bool, //loudflare_workers: bool,
-                          //google_cloud_functions: bool,
-                          //microsoft_azura_functions: bool,
-                          //deno_deplou: bool,
-                          //oracle: bool,
-                          //socks5: bool,
+    /// One entry per `[[providers.aws]]` block.
+    pub aws: Vec<AwsLambda>,
+    //cloudflare_workers, google_cloud_functions, microsoft_azura_functions,
+    //deno_deploy, oracle, socks5
+}
+
+/// A Lambda function to invoke, from a `[[providers.aws]]` block.
+#[derive(Debug, Clone, Deserialize)]
+pub struct AwsLambda {
+    /// AWS region the function lives in, e.g. "us-east-1".
+    pub region: String,
+    /// The function's ARN.
+    pub arn: String,
 }
