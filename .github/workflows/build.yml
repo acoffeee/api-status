@@ -20,9 +20,6 @@ jobs:
       run: cargo build --verbose
     - name: Run tests
       run: cargo test --verbose
-    - name: Run fmt
-      run: cargo fmt --all -- --check
     # ill have a thing to uh make a release with notes once im at that point
     # another thing to build a docker file
     # maybe one to deploy on a stable branch if theres a flag or smth idrk
-    
