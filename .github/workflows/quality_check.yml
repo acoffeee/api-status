@@ -1,4 +1,4 @@
-name: Rust
+name: QUALITY TEST  
 
 on:
   push:
@@ -20,4 +20,3 @@ jobs:
       run: cargo clippy --all-targets --all-features -- -D warnings
     - name: Run fmt
       run: cargo fmt --all -- --check
-      
