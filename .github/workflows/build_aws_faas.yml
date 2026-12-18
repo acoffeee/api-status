@@ -1,0 +1,31 @@
+name: build aws faas
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust toolchain with Cargo Lambda
+      uses: moonrepo/setup-rust@v1
+      with:
+        bins: cargo-lambda
+
+    - name: Install Zig toolchain
+      uses: mlugg/setup-zig@v1
+      with:
+        version: latest
+
+    - name: Build Lambda function
+      working-directory: ./Probers/Prober/Faas/Amazon-Web-Services-Lambda
+      run: cargo lambda build --release --arm64
