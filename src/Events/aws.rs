@@ -42,7 +42,7 @@ pub async fn run_job(db: Db) {
                 time: response["time"].as_i64().unwrap(),
                 ok: response["ok"].as_bool().unwrap(),
                 status: response["status"].as_i64().unwrap(),
-                latency_ms: response["latency_ms"].as_i64().unwrap(),
+                latency: response["latency"].as_i64().unwrap(),
                 region: config.region,
             };
 
